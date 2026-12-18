@@ -11,7 +11,7 @@
   const write = (items) => {
     memoryCart = items;
     try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { /* Keep the cart usable for the current page. */ }
-    paint();
+    render();
     window.dispatchEvent(new CustomEvent('citra:bag-updated', { detail: { items, count: api.count() } }));
   };
   const api = {

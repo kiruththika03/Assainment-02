@@ -115,7 +115,26 @@
     revealItems.forEach((item) => { item.classList.add('reveal'); revealObserver.observe(item); });
   } else revealItems.forEach((item) => item.classList.add('is-visible'));
 
-  // Vase colour swatches update both the illustration and finish label.
+  // Vase colour swatches update the illustration and open the selected finish.
+  const vaseModal = $('.home-vase-modal');
+  let modalVaseFinish = 'Amber';
+  let modalVaseColor = '#cf9569';
+  let modalVaseQty = 1;
+  const updateVaseModal = () => {
+    $('.home-modal-finish').textContent = `Finish: ${modalVaseFinish}`;
+    $('.home-vase-image').alt = `${modalVaseFinish} bud vase`;
+    $('.home-modal-quantity').textContent = String(modalVaseQty);
+    $('.home-modal-price').textContent = `$${48 * modalVaseQty}`;
+    $('.home-modal-add').textContent = `Add — $${48 * modalVaseQty}`;
+  };
+  const openVaseModal = () => {
+    modalVaseFinish = $('.finish-label').textContent.replace('Finish: ', '');
+    const selected = $('.color-dots button.selected, .image-finish-choice.selected');
+    modalVaseColor = selected?.dataset.color || '#cf9569';
+    modalVaseQty = 1;
+    updateVaseModal();
+    if (!vaseModal.open) vaseModal.showModal();
+  };
   $$('.color-dots button, .image-finish-choice').forEach((button) => button.addEventListener('click', () => {
     $$('.color-dots button, .image-finish-choice').forEach((dot) => {
       const selected = dot.dataset.name === button.dataset.name;
@@ -126,13 +145,56 @@
     const imageLabel = $('.image-finish-label');
     if (imageLabel) imageLabel.textContent = `Finish: ${button.dataset.name}`;
     $('.product-scene').style.setProperty('--vase-color', button.dataset.color);
+    openVaseModal();
   }));
+  $('.home-vase-close')?.addEventListener('click', () => vaseModal.close());
+  vaseModal?.addEventListener('click', (event) => { if (event.target === vaseModal) vaseModal.close(); });
+  $('.home-quantity-minus')?.addEventListener('click', () => { modalVaseQty = Math.max(1, modalVaseQty - 1); updateVaseModal(); });
+  $('.home-quantity-plus')?.addEventListener('click', () => { modalVaseQty += 1; updateVaseModal(); });
+
+  const addHomeProduct = (button, product, finish = '') => {
+    if (!window.CitraStore) return;
+    window.CitraStore.addItem(product, 1, finish);
+    window.CitraCartDrawer?.render();
+    const cartDrawer = $('.cart-drawer');
+    cartDrawer?.classList.add('is-open');
+    cartDrawer?.setAttribute('aria-hidden', 'false');
+    $('.cart-backdrop')?.classList.add('is-open');
+    document.body.classList.add('drawer-open');
+
+    if (button.classList.contains('image-add-bowl') || button.classList.contains('image-add-vase')) {
+      const previousLabel = button.getAttribute('aria-label');
+      button.setAttribute('aria-label', `${product.name} added to bag`);
+      window.setTimeout(() => { if (button.isConnected) button.setAttribute('aria-label', previousLabel); }, 1200);
+      return;
+    }
+
+    const previousText = button.textContent;
+    const previousLabel = button.getAttribute('aria-label');
+    button.textContent = 'Added';
+    button.setAttribute('aria-label', `${product.name} added to bag`);
+    window.setTimeout(() => {
+      if (!button.isConnected) return;
+      button.textContent = previousText;
+      if (previousLabel) button.setAttribute('aria-label', previousLabel);
+      else button.removeAttribute('aria-label');
+    }, 1200);
+  };
+
   $$('.add-vase, .image-add-vase').forEach((button) => button.addEventListener('click', () => {
     const finish = $('.finish-label').textContent.replace('Finish: ', '');
-    window.CitraStore?.addItem({ id: 'amber-bud-vase', name: 'Amber bud vase', price: 48 }, 1, finish);
+    addHomeProduct(button, { id: 'amber-bud-vase', name: 'Amber bud vase', price: 48 }, finish);
   }));
-  $$('.add-bowl, .image-add-bowl').forEach((button) => button.addEventListener('click', () => window.CitraStore?.addItem({ id: 'citrus-serving-bowl', name: 'Citrus serving bowl', price: 56 })));
-  $('.add-set')?.addEventListener('click', () => window.CitraStore?.addItem({ id: 'morning-ritual-set', name: 'Morning ritual set', price: 78 }));
+  $('.home-modal-add')?.addEventListener('click', () => {
+    if (!window.CitraStore) return;
+    window.CitraStore.addItem({ id: 'amber-bud-vase', name: 'Amber bud vase', price: 48 }, modalVaseQty, modalVaseFinish);
+    vaseModal.close();
+    const drawer = $('.cart-drawer');
+    drawer?.classList.add('is-open'); drawer?.setAttribute('aria-hidden', 'false');
+    $('.cart-backdrop')?.classList.add('is-open'); document.body.classList.add('drawer-open');
+  });
+  $$('.add-bowl, .image-add-bowl').forEach((button) => button.addEventListener('click', () => addHomeProduct(button, { id: 'citrus-serving-bowl', name: 'Citrus serving bowl', price: 56 })));
+  $('.add-set')?.addEventListener('click', (event) => addHomeProduct(event.currentTarget, { id: 'morning-ritual-set', name: 'Morning set', price: 96 }));
 
   $$('.details-button, .image-details-button').forEach((button) => button.addEventListener('click', () => { window.location.href = 'shop.html?product=amber-bud-vase'; }));
 

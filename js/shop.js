@@ -135,7 +135,23 @@
     const card = action.closest('[data-product]'); const product = products.find((p) => p.id === card.dataset.product);
     if (action.dataset.action === 'wish') toggleWish(product);
     if (action.dataset.action === 'view') openProduct(product);
-    if (action.dataset.action === 'add') { window.CitraStore.addItem(product); window.CitraCartDrawer?.open(); }
+    if (action.dataset.action === 'add') {
+      if (!window.CitraStore || !product) return;
+      window.CitraStore.addItem(product);
+      window.CitraCartDrawer?.render();
+      const cartDrawer = $('.cart-drawer');
+      cartDrawer?.classList.add('is-open');
+      cartDrawer?.setAttribute('aria-hidden', 'false');
+      $('.cart-backdrop')?.classList.add('is-open');
+      document.body.classList.add('drawer-open');
+      action.textContent = 'Added';
+      action.setAttribute('aria-label', `${product.name} added to bag`);
+      window.setTimeout(() => {
+        if (!action.isConnected) return;
+        action.textContent = 'Add';
+        action.setAttribute('aria-label', `Add ${product.name} to bag`);
+      }, 1200);
+    }
   });
   $('.modal-close').addEventListener('click', closeModal);
   modal.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
